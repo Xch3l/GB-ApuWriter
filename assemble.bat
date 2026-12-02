@@ -24,9 +24,12 @@ if not exist "old/" mkdir "old"
 move %dirname%.gb "old\%dirname%_%ROM_VERSION%.gb" > NUL
 
 :run
+rem Print ROM version
+set /A ROM_VERSION-=1
+echo ROM Version: %ROM_VERSION%
+
 rem Create object file
 echo Creating object file...
-set /A ROM_VERSION-=1
 %wla_cpu% -D ROM_VERSION=%ROM_VERSION% -D _TIME_=" %TIME%" -D _DATE_=" %DATE%" -o %dirname%.o main.asm
 
 rem Stop if that failed

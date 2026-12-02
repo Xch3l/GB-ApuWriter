@@ -65,18 +65,16 @@ MenuWave:
 	ld DE, MENU_LINE3+15
 -	ldi A, (HL) ; volume
 	ld (DE), A
-	inc dE
+	inc DE
 	dec B
 	jr NZ, -
 	ldi A, (HL) ; autostop
 	ld (MENU_LINE6+18), A
 	ldi A, (HL) ; retrigger
 	ld (MENU_LINE7+18), A
-	ld DE, MENU_LINE5+16
+	ld DE, MENU_LINE5+16 ; frequency
 	ld B, 3
 	call CopyBytes
-	ldi A, (HL) ; extra bit
-	ld (MENU_LINE13+18), A
 
 	ld HL, MENU_LINE11+2
 	ld DE, MENU_LINE12+2
@@ -534,11 +532,36 @@ EditWave:
 	bit 4, D
 	jr Z, +
 	swap A
-+	ld HL, TEXTBUF+12
-	call PutHexLo
+
++	; Get hex char
+	ld H, $00
+	or $F0
+	ld L, A
+	ld A, (HL)
+	ld B, A
+
+	; Get selected index
+	ld A, (PEARLSEL)
+	ld C, A
+	and A ; cp $00
+	ld A, 22
+	jr Z, +
+-	add 4
+	dec C
+	jr NZ, -
++	;
+
+	; Set indicator sprite
+	ld HL, OAMTABLE+12
+	ld (HL), 130 ; y
+	inc HL
+	ldi (HL), A ; x
+	ld (HL), B ; t
+	inc HL
+	ld (HL), $00 ; a
+	inc HL
 
 	; Set pearls
-	ld HL, OAMTABLE+16
 	ld DE, WAVEFORM
 	ld B, 16
 
@@ -576,7 +599,7 @@ ShuffleOAMs:
 	ld HL, OAMTABLE
 	ld D, H
 	ld E, A
-	ld B, 40
+	ld B, 80
 
 -	ld C, (HL)
 	ld A, (DE)
@@ -584,6 +607,12 @@ ShuffleOAMs:
 	ld A, C
 	ld (DE), A
 	inc DE
+
+	ld A, E ; wrap DE around
+	cp $A0
+	jr NZ, +
+	ld E, $00
++
 
 	dec B
 	jr NZ, -

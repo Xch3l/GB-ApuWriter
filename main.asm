@@ -346,10 +346,6 @@ BcdTable:
 
 ;---------------------------------------------------------------
 
-.RAMSECTION "POPUPRAM" SLOT SLOT_WRAM
-
-.ENDS
-
 .SECTION "POPUPCODE" SLOT SLOT_ROM0
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Popup stuff (uses Window)
@@ -357,19 +353,17 @@ InitPopup:
 	SetIFLAGS IF_VBLANK
 	di
 	sleep
-	call ScreenOff
 
 	ld HL, BG1 ; set BG pointer and tile
 	ld A, DIVIDER_TILE
 
 	; Make divider
-	ld B, 32
 -	ldi (HL), A
-	dec B
-	jr NZ, -
+	bit 5, L
+	jr Z, -
 
 	; Write space
-	ld A, $20
+	ld A, ' '
 	ldi (HL), A
 
 	; Write message
@@ -395,14 +389,14 @@ InitPopup:
 		ld B, A
 
 		ld A, ' '
---	ldi (HL), A
+--	call @writeTile
 		dec B
 		jr NZ, --
 		pop BC
 		inc C
 		jr @writeLine
 
-+	ldi (HL), A
++	call @writeTile
 	dec B
 	jr NZ, -
 
@@ -414,14 +408,16 @@ InitPopup:
 
 	; Clear next lines
 @clear:
--	ld (HL), ' '
-	inc L
+	ld A, ' '
+	call @writeTile
+	xor A
 	cp L
-	jr NZ, -
+	jr NZ, @clear
 
 @calcLines:
 	; Calc lines printed for slide-up
 	ld A, C
+	ld B, C
 	add A
 	add A
 	add A
@@ -436,11 +432,12 @@ InitPopup:
 	in rLCDC
 	set _LCDC_WINDOW, A
 	out rLCDC
-	call ScreenOn
 
 	; Animate sliding up
-	ld A, $90 ; WY
-	ld B, $08
+	ld A, $07 ; calc sliding speed
+	add B
+	ld B, A
+	ld A, $90 ; starting WY value (bottom, off-screen)
 
 @nextStep:
 	out rWY
@@ -460,6 +457,20 @@ InitPopup:
 	; Recover isource
 	RestoreIFLAGS
 	ei
+	ret
+
+@writeTile:
+	push AF
+
+	; Get LCD state
+-	in rSTAT
+	and 3
+	cp 2
+	jr NC, -
+
+	; Write tile
+	pop AF
+	ldi (HL), A
 	ret
 
 ClosePopup:

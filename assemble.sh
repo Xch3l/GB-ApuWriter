@@ -9,7 +9,7 @@ dirname=${PWD##*/}
 dirname=${dirname:-/}
 
 # Check rebuild flag
-[ "$1" = "-r" ]; rm -f "$dirname.gb" *.lst *.sym
+[ "$1" = "-r" ] & rm -f "$dirname.gb" *.lst *.sym
 
 # Back up previous build
 if [ -f "$dirname.gb" ]; then
@@ -23,9 +23,13 @@ if [ -f "$dirname.gb" ]; then
 	mv "$dirname.gb" "old/${dirname}_$ROM_VERSION.gb"
 fi
 
+# Print ROM Version
+ROM_VERSION=$(($ROM_VERSION-1))
+echo ROM Version $ROM_VERSION
+
 # Create object file
 echo Creating object file...
-$wla_cpu -x -D ROM_VERSION=$(($ROM_VERSION-1)) -D _DATE_=" $(date +'%Y-%m-%d')" -D _TIME_=" $(date +'%H:%M:%S')" -o $dirname.o ./main.asm
+$wla_cpu -x -D ROM_VERSION=$ROM_VERSION -D _DATE_=" $(date +'%Y-%m-%d')" -D _TIME_=" $(date +'%H:%M:%S')" -o $dirname.o ./main.asm
 
 # Stop if that failed
 result=$?
